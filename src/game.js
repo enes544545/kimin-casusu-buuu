@@ -104,6 +104,7 @@ function shots(g, how) {
   r.pour = { list: [], picks: [] };
   if (how === "caught" || how === "missed") pour(g, r.spy);
   else if (how === "escaped") r.order.filter(id => id !== r.spy && r.votes[id] && r.votes[id] !== r.spy).forEach(id => pour(g, id));
+  else if (how === "guessed") r.order.filter(id => id !== r.spy).forEach(id => pour(g, id));
   else r.pour.picks.push({ by: r.spy, why: "spy", from: r.order.filter(id => id !== r.spy) });
   const blamed = r.order.filter(id => id !== r.spy && voters(id).length).sort((a, b) => voters(b).length - voters(a).length)[0];
   if (blamed) r.pour.picks.push({ by: blamed, why: "revenge", from: voters(blamed) });

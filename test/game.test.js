@@ -137,3 +137,11 @@ test("Shot Modu: alkolsüze ceza, 4 shottan sonra ceza, sıfırlamak sınırı s
   }
   const g = setup(); shotRound(g, (id, spy, o) => id === spy ? o[0] : spy, false); assert.equal(view(g, g.r.spy, 0).pour, null); // kapalıyken yok
 });
+test("Shot Modu: casus tur ortasında yeri bilirse casus hariç herkes içer, bilemezse casus içer", () => {
+  for (const right of [true, false]) {
+    const g = setup(); g.shots = true;
+    act(g, g.r.spy, { t: "guess", id: right ? g.r.place : PLACES.find(p => p.id !== g.r.place).id }, 1000);
+    assert.deepEqual(new Set(g.r.pour.list.map(p => p.id)), new Set(right ? others(g) : [g.r.spy]));
+    assert.equal(g.r.pour.picks.length, 0);
+  }
+});
