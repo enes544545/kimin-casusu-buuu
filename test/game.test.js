@@ -84,3 +84,21 @@ test("aynı karakteri seçenler farklı yüz alır", () => {
   for (let i = 0; i < 8; i++) join(g, "token-token-token-" + i, "O" + i, 11);
   assert.equal(new Set(g.players.map(p => p.avatar)).size, 8);
 });
+test("gece sonu unvanları gerçek oylardan çıkar, kimse unvansız kalmaz", () => {
+  const g = setup(), host = g.players[0].id, spies = {};
+  let now = 0;
+  for (let i = 0; i < 4; i++) {
+    if (i) act(g, host, { t: "start" }, now);
+    const spy = g.r.spy, o = others(g); spies[spy] = 1;
+    tick(g, now += 480e3);
+    g.r.order.forEach(id => act(g, id, { t: "vote", id: id === spy ? o[0] : id === o[0] ? o[1] : spy }, now));
+    tick(g, now += 10e3); tick(g, now += 21e3); assert.equal(g.phase, "result");
+  }
+  act(g, g.players[1].id, { t: "final" }, now); assert.equal(g.phase, "result"); // yalnızca kurucu
+  act(g, host, { t: "final" }, now);
+  const t = view(g, host, now).titles;
+  assert.equal(Object.keys(t).length, 6);
+  const liar = Object.entries(t).find(([, x]) => x.name === "En Kötü Yalancı"); assert.ok(spies[liar[0]]);
+  assert.ok(!Object.values(t).some(x => x.name === "Usta Casus"));
+  act(g, host, { t: "reset" }, now); assert.equal(g.phase, "lobby"); assert.ok(g.players.every(p => p.score === 0));
+});

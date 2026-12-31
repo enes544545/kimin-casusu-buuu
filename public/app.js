@@ -60,8 +60,8 @@ function render() {
   if (s.phase !== "play") { open = false; if (s.phase !== "lobby") $("#meter")?.remove(); layer.innerHTML = ""; }
   document.body.classList.toggle("hot", s.phase === "play" && left() < 60e3);
   if (s.phase === "lobby") lobby();
-  else if (!s.inRound && s.phase !== "result") wait();
-  else ({ play, vote, spot, escape: escapeScreen, result })[s.phase]();
+  else if (!s.inRound && s.phase !== "result" && s.phase !== "final") wait();
+  else ({ play, vote, spot, escape: escapeScreen, result, final })[s.phase]();
 }
 
 function home() {
@@ -163,7 +163,16 @@ function result() {
   const [h, t] = { escaped: ["Casus kaçtı!", `${name} hepinizi kandırdı.`], guessed: ["Casus yeri bildi!", `${name} oyunu erkenden bitirdi.`], stole: ["Casus zaferi çaldı!", `${name} yakalandı ama yeri bildi.`], caught: ["Casus yakalandı!", g ? `${name} “${g}” dedi, bilemedi.` : `${name} yeri bilemedi.`], missed: ["Casus yanıldı!", `${name} “${g}” dedi, bilemedi.`] }[r.how];
   frame("res" + s.round + isHost(), `<h2>${h}</h2><p>${t}</p>${hero(p.id, `<div class="cast">${s.order.map(id => id === s.spy ? spyImg : role(p.id, s.roles[id])).join("")}</div>`).replace("hero glow", "hero glow res")}<h2 class="center">${p.name}</h2><section class="rows" id="rows"></section><div id="go"></div>`);
   put("#rows", [...s.players].sort((a, b) => b.score - a.score).map(q => { const inn = s.order.includes(q.id), v = s.votes[q.id]; return `<div class="r ${q.id === s.spy ? "spy" : ""}">${face(q)}<div><b>${esc(q.name)}</b><small>${!inn ? "Bu tur yoktu" : q.id === s.spy ? "Casus" : esc(p.roles[s.roles[q.id]])}${v ? `, oyu: ${esc(pl(v).name)}` : ""}</small></div><strong>${q.score}${r.gain[q.id] ? ` <small>+${r.gain[q.id]}</small>` : ""}</strong></div>`; }).join(""));
-  put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Yeni tur</button><button class="btn" data-a="lobby">Lobi</button></div>` : `<p class="center">${esc(pl(s.host).name)} yeni turu başlatacak</p>`);
+  put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Yeni tur</button><button class="btn" data-a="final">Geceyi bitir</button></div>` : `<p class="center">${esc(pl(s.host).name)} yeni turu başlatacak</p>`);
+}
+
+const ICON = { escaped: "money-with-wings", failed: "sweat-droplets", right: "magnifying-glass-tilted-left", blamed: "broken-heart", wrong: "crossed-swords", hints: "thinking-face", rush: "stopwatch", calm: "trophy", ghost: "bubbles" };
+function final() {
+  const list = s.players.filter(p => s.titles[p.id]).sort((a, b) => b.score - a.score), top = list.filter(p => p.score === list[0]?.score);
+  frame("final" + isHost(), `<section class="win"><img src="/3d/trophy.webp" alt="" width="256" height="256"><div class="faces">${top.map(face).join("")}</div><p>Gecenin kazananı</p><h2>${top.map(p => esc(p.name)).join(" ve ")}</h2></section>
+  <section class="rows">${list.map((p, i) => { const t = s.titles[p.id]; return `<div class="aw" style="animation-delay:${.5 + (list.length - 1 - i) * .55}s">${face(p)}<div><small>${esc(p.name)}, ${p.score} puan</small><h3>${t.name}</h3><small>${esc(t.why)}</small></div><img src="/3d/${ICON[t.k]}.webp" alt="" width="256" height="256"></div>`; }).join("")}</section><div id="go"></div>`);
+  if (stageRun !== "final" + s.code + s.round) { stageRun = "final" + s.code + s.round; tune(523, 659, 784, 1047, 1319); buzz([200, 80, 300]); }
+  put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Bir tur daha</button><button class="btn" data-a="reset">Sıfırdan başla</button></div>` : `<p class="center soft">İyi oyundu!</p>`);
 }
 
 let lastSec;
@@ -190,7 +199,7 @@ const A = {
   av: v => { avatar = +v; store.set("kcb-av", v); document.querySelectorAll(".avs button").forEach((b, i) => b.setAttribute("aria-pressed", i === avatar)); },
   new: async (_, b) => { const n = readName(); if (!n) return; b.disabled = true; try { const r = await (await fetch("/api/new", { method: "POST" })).json(); r.code ? connect(r.code, n) : toast(r.error); } catch { toast("Oda açılamadı, tekrar dene"); } b.disabled = false; },
   copy: async () => { try { await navigator.clipboard.writeText(`${location.origin}/?oda=${s.code}`); toast("Bağlantı kopyalandı"); } catch { toast(`${location.host}/?oda=${s.code}`); } },
-  kick: id => send({ t: "kick", id }), min: v => send({ t: "minutes", v: +v }), start: () => send({ t: "start" }), lobby: () => send({ t: "lobby" }),
+  kick: id => send({ t: "kick", id }), min: v => send({ t: "minutes", v: +v }), start: () => send({ t: "start" }), final: () => send({ t: "final" }), reset: () => send({ t: "reset" }),
   card: () => { open = true; play(); }, close: () => { open = false; confirmGuess = null; layer.innerHTML = ""; },
   hint: () => send({ t: "hint" }), pow: v => send({ t: "power", v }), gopen: () => { confirmGuess = ""; sheet(); layer.firstChild.scrollTop = 0; }, aim: v => { confirmGuess = v; sheet(); }, guess: () => send({ t: "guess", id: confirmGuess }), last: id => send({ t: "guess", id }),
   sus: id => send({ t: "suspect", id }), ready: () => send({ t: "ready" }), vote: id => { buzz(40); send({ t: "vote", id }); },

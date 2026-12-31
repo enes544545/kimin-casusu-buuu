@@ -69,8 +69,38 @@ function finish(g, how, guess = null) {
   else for (const p of active(g)) if (p.id !== r.spy) gain[p.id] = r.votes[p.id] === r.spy ? 2 : 1;
   for (const id in gain) { const p = find(g, id); if (p) p.score += gain[id]; }
   r.res = { how, guess, gain, spyWins };
+  for (const p of active(g)) { // gece sonu unvanları için
+    const add = (k, n = 1) => { p.st[k] = (p.st[k] || 0) + n; }, got = Object.values(r.votes).filter(v => v === p.id).length;
+    p.st ??= {};
+    add("rounds");
+    if (r.ready[p.id]) add("rush");
+    if (p.id === r.spy) { add(spyWins ? "escaped" : "failed"); if (how === "stole") add("stole"); continue; }
+    if (got) add("blamed", got);
+    if (r.votes[p.id]) add(r.votes[p.id] === r.spy ? "right" : "wrong");
+    if (r.asked[p.id]) add("hints");
+  }
   g.phase = "result";
   r.end = 0;
+}
+
+// Sırayla: her unvan, o işi en çok yapan ve henüz unvanı olmayan oyuncuya gider.
+const TITLES = [
+  ["escaped", "Usta Casus", n => `Casusken ${n} kez kazandı`],
+  ["failed", "En Kötü Yalancı", n => `Casusken ${n} kez kaybetti`],
+  ["right", "Dedektif", n => `Casusu ${n} kez doğru bildi`],
+  ["blamed", "Boş Yere Suçlanan", n => `Masumken ${n} oy yedi`],
+  ["wrong", "Masum Avcısı", n => `${n} kez masum birine oy verdi`],
+  ["hints", "İpucu Bağımlısı", n => `${n} kez ipucu istedi`],
+  ["rush", "Sabırsız", n => `${n} kez oylamayı erken istedi`],
+];
+export function titles(g) {
+  const out = {}, pool = g.players.filter(p => p.st?.rounds);
+  for (const [k, name, why] of TITLES) {
+    const best = pool.filter(p => !out[p.id] && p.st[k]).sort((a, b) => b.st[k] - a.st[k])[0];
+    if (best) out[best.id] = { k, name, why: why(best.st[k]) };
+  }
+  for (const p of pool) out[p.id] ??= p.st.blamed ? { k: "calm", name: "Masanın Direği", why: `${p.st.rounds} tur boyunca masadaydı` } : { k: "ghost", name: "Görünmez", why: "Masumken hiç oy yemedi" };
+  return out;
 }
 
 export function tick(g, now) {
@@ -95,10 +125,12 @@ export function act(g, pid, m, now) {
   const r = g.r, inRound = r?.order.includes(pid), isSpy = r?.spy === pid, host = hostId(g) === pid;
   const target = id => inRound && id !== pid && r.order.includes(id);
   switch (m.t) {
-    case "start": if (host && (g.phase === "lobby" || g.phase === "result")) start(g, now); break;
+    case "start": if (host && ["lobby", "result", "final"].includes(g.phase)) start(g, now); break;
     case "minutes": if (host && g.phase !== "play" && [5, 8, 10].includes(m.v)) g.minutes = m.v; break;
     case "kick": if (host && g.phase === "lobby" && m.id !== pid) g.players = g.players.filter(p => p.id !== m.id); break;
-    case "lobby": if (host && g.phase === "result") { g.phase = "lobby"; g.r = null; } break;
+    case "final": if (host && g.phase === "result") g.phase = "final"; break;
+    case "reset": if (host && g.phase === "final") { for (const p of g.players) { p.score = 0; p.st = {}; } g.round = 0; g.phase = "lobby"; g.r = null; } break;
+    case "lobby": if (host && (g.phase === "result" || g.phase === "final")) { g.phase = "lobby"; g.r = null; } break;
     case "suspect": if (g.phase === "play" && target(m.id)) { if (r.sus[pid] === m.id) delete r.sus[pid]; else r.sus[pid] = m.id; } break;
     case "ready": if (g.phase === "play" && inRound) r.ready[pid] = !r.ready[pid]; break;
     case "hint": if (g.phase === "play" && inRound) r.asked[pid] = true; break;
@@ -135,6 +167,7 @@ export function view(g, pid, now) {
   const r = g.r, me = find(g, pid);
   const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, me: pid, host: hostId(g),
     players: g.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score, on: p.on })) };
+  if (g.phase === "final") return { ...v, titles: titles(g) };
   if (!r || !me) return v;
   const inRound = r.order.includes(pid), isSpy = r.spy === pid, done = g.phase === "result";
   Object.assign(v, { order: r.order, end: r.end, inRound, first: r.first });

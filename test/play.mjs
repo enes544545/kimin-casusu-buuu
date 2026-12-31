@@ -41,5 +41,7 @@ for (const round of [1, 2]) {
   await all(p => p.waitForSelector(".res", { timeout: 15000 })); await ph[0].screenshot({ path: `shots/9-sonuc${round}.png`, fullPage: true });
   console.log(await ph[0].textContent("#app h2"));
 }
+await ph[0].click("[data-a=final]"); await all(p => p.waitForSelector(".aw")); await ph[0].waitForTimeout(4200); await ph[0].screenshot({ path: "shots/10-unvanlar.png", fullPage: true });
+console.log((await ph[0].locator(".aw").allTextContents()).join(" | "));
 for (const p of ph) assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "yatay taşma");
 console.log("hatalar:", errs); await b.close(); process.exit(errs.length ? 1 : 0);
