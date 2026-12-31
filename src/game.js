@@ -1,0 +1,157 @@
+// Oyunun bütün kuralları. Ağ ve depolama bilmez; durum düz bir JSON nesnesidir.
+import { PLACES, placeById, hintsFor } from "../public/data.js";
+
+export const VOTE_MS = 45e3, SPOT_MS = 9e3, ESCAPE_MS = 20e3, METER_MS = 10e3, ONEWORD_MS = 60e3;
+const METER_AT = [0.35, 0.7];
+export const MIN = 3, MAX = 8;
+
+const rnd = n => { // önyargısız rastgele tam sayı
+  const a = new Uint32Array(1), lim = 2 ** 32 - (2 ** 32 % n);
+  do crypto.getRandomValues(a); while (a[0] >= lim);
+  return a[0] % n;
+};
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+export const newGame = (code, now, speed = 1) => ({ code, created: now, speed, phase: "lobby", minutes: 8, round: 0, used: [], players: [], r: null });
+
+const find = (g, id) => g.players.find(p => p.id === id);
+export const hostId = g => (g.players.find(p => p.on) || g.players[0])?.id;
+const active = g => g.r.order.map(id => find(g, id)).filter(Boolean);
+
+export function join(g, token, name, avatar) {
+  let p = g.players.find(p => p.token === token);
+  if (p) { p.on = true; return p; }
+  name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 14);
+  if (!name) throw new Error("Bir isim yazmalısın");
+  if (g.players.length >= MAX) throw new Error("Oda dolu");
+  if (g.players.some(p => p.name.toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"))) throw new Error("Bu isim alınmış, başka bir isim seç");
+  avatar = Math.abs(avatar | 0) % 12;
+  while (g.players.some(p => p.avatar === avatar)) avatar = (avatar + 1) % 12; // herkesin yüzü farklı olsun
+  p = { id: "p" + (g.seq = (g.seq || 0) + 1), token, name, avatar, score: 0, on: true };
+  g.players.push(p);
+  return p;
+}
+
+function start(g, now) {
+  const on = shuffle(g.players.filter(p => p.on));
+  if (on.length < MIN) throw new Error(`En az ${MIN} kişi gerekli`);
+  if (g.used.length > PLACES.length - 5) g.used = g.used.slice(-5);
+  const pool = PLACES.filter(p => !g.used.includes(p.id));
+  const place = pool[rnd(pool.length)];
+  g.used.push(place.id);
+  const spy = on[rnd(on.length)].id;
+  const roles = {}, hints = {}, bag = shuffle([0, 1, 2, 3, 4]), qs = shuffle(hintsFor(place));
+  on.filter(p => p.id !== spy).forEach((p, i) => { roles[p.id] = bag[i % 5]; hints[p.id] = qs[i]; });
+  const len = g.minutes * 60e3 / g.speed;
+  g.round++;
+  g.phase = "play";
+  g.r = { place: place.id, spy, order: on.map(p => p.id), roles, hints, asked: {}, start: now, end: now + len,
+    meters: METER_AT.map(f => now + len * f), first: on[rnd(on.length)].id, sus: {}, ready: {}, votes: {}, power: null, removed: [], oneWord: 0, fake: false, res: null };
+}
+
+const toVote = (g, now) => { g.phase = "vote"; g.r.end = now + VOTE_MS; };
+
+function countVotes(g, now) {
+  const n = {};
+  for (const t of Object.values(g.r.votes)) n[t] = (n[t] || 0) + 1;
+  const top = Object.entries(n).sort((a, b) => b[1] - a[1]);
+  const accused = top.length && (!top[1] || top[1][1] < top[0][1]) ? top[0][0] : null;
+  g.r.accused = accused;
+  g.r.caught = accused === g.r.spy;
+  g.phase = "spot";
+  g.r.end = now + SPOT_MS;
+}
+
+function finish(g, how, guess = null) {
+  const r = g.r, gain = {};
+  const spyWins = how === "escaped" || how === "guessed" || how === "stole";
+  if (spyWins) gain[r.spy] = how === "stole" ? 2 : 3;
+  else for (const p of active(g)) if (p.id !== r.spy) gain[p.id] = r.votes[p.id] === r.spy ? 2 : 1;
+  for (const id in gain) { const p = find(g, id); if (p) p.score += gain[id]; }
+  r.res = { how, guess, gain, spyWins };
+  g.phase = "result";
+  r.end = 0;
+}
+
+export function tick(g, now) {
+  if (!g.r) return;
+  const live = active(g).filter(p => p.on);
+  if (g.phase === "play" && (now >= g.r.end || (live.length && live.filter(p => g.r.ready[p.id]).length > live.length / 2))) toVote(g, now);
+  if (g.phase === "vote" && (now >= g.r.end || (live.length && live.every(p => g.r.votes[p.id])))) countVotes(g, now);
+  else if (g.phase === "spot" && now >= g.r.end) {
+    if (g.r.caught) { g.phase = "escape"; g.r.end = now + ESCAPE_MS; } else finish(g, "escaped");
+  } else if (g.phase === "escape" && now >= g.r.end) finish(g, "caught");
+}
+
+export function nextEvent(g, now) {
+  if (!g.r || !g.r.end) return null;
+  const t = [g.r.end];
+  if (g.phase === "play") t.push(...g.r.meters.flatMap(m => [m, m + METER_MS]), g.r.oneWord);
+  const next = t.filter(x => x > now);
+  return next.length ? Math.min(...next) : now;
+}
+
+export function act(g, pid, m, now) {
+  const r = g.r, inRound = r?.order.includes(pid), isSpy = r?.spy === pid, host = hostId(g) === pid;
+  const target = id => inRound && id !== pid && r.order.includes(id);
+  switch (m.t) {
+    case "start": if (host && (g.phase === "lobby" || g.phase === "result")) start(g, now); break;
+    case "minutes": if (host && g.phase !== "play" && [5, 8, 10].includes(m.v)) g.minutes = m.v; break;
+    case "kick": if (host && g.phase === "lobby" && m.id !== pid) g.players = g.players.filter(p => p.id !== m.id); break;
+    case "lobby": if (host && g.phase === "result") { g.phase = "lobby"; g.r = null; } break;
+    case "suspect": if (g.phase === "play" && target(m.id)) { if (r.sus[pid] === m.id) delete r.sus[pid]; else r.sus[pid] = m.id; } break;
+    case "ready": if (g.phase === "play" && inRound) r.ready[pid] = !r.ready[pid]; break;
+    case "hint": if (g.phase === "play" && inRound) r.asked[pid] = true; break;
+    case "vote": if (g.phase === "vote" && target(m.id)) r.votes[pid] = m.id; break;
+    case "power":
+      if (g.phase !== "play" || !isSpy || r.power) break;
+      if (m.v === "erase") r.removed = shuffle(PLACES.map(p => p.id).filter(id => id !== r.place)).slice(0, 3);
+      else if (m.v === "meter") { if (!r.meters.some(t => t > now)) throw new Error("Bu tur başka metre yok"); r.fake = r.meters.find(t => t > now); }
+      else if (m.v === "word") r.oneWord = now + ONEWORD_MS;
+      else break;
+      r.power = m.v;
+      break;
+    case "guess":
+      if (!isSpy || !placeById[m.id]) break;
+      if (g.phase === "play") finish(g, m.id === r.place ? "guessed" : "missed", m.id);
+      else if (g.phase === "escape") finish(g, m.id === r.place ? "stole" : "caught", m.id);
+      break;
+  }
+  tick(g, now);
+}
+
+function meter(g, now) {
+  const at = g.r.meters.find(t => now >= t && now < t + METER_MS);
+  if (g.phase !== "play" || !at) return null;
+  const n = {};
+  for (const t of Object.values(g.r.sus)) n[t] = (n[t] || 0) + 1;
+  let v = Math.max(0, ...Object.values(n)) / (g.r.order.length - 1);
+  if (g.r.fake === at) v = v > 0.5 ? 0.1 : 0.9;
+  return { v: Math.min(1, v), end: at + METER_MS };
+}
+
+// Bir oyuncunun görebileceği her şey. Casusun kimliği ve yer, zamanı gelmeden buradan çıkmaz.
+export function view(g, pid, now) {
+  const r = g.r, me = find(g, pid);
+  const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, me: pid, host: hostId(g),
+    players: g.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score, on: p.on })) };
+  if (!r || !me) return v;
+  const inRound = r.order.includes(pid), isSpy = r.spy === pid, done = g.phase === "result";
+  Object.assign(v, { order: r.order, end: r.end, inRound, first: r.first });
+  if (inRound) {
+    v.card = isSpy ? { spy: true, power: r.power, removed: r.removed, meterLeft: r.meters.some(t => t > now) } : { place: r.place, role: r.roles[pid] };
+    v.hint = r.asked[pid] ? (isSpy ? { spy: true } : { q: r.hints[pid] }) : null;
+    v.sus = r.sus[pid] || null;
+    v.ready = !!r.ready[pid];
+    v.vote = r.votes[pid] || null;
+  }
+  if (g.phase === "play") {
+    v.readyCount = r.order.filter(id => r.ready[id]).length;
+    v.meter = meter(g, now);
+    v.oneWord = r.oneWord > now ? r.oneWord : 0;
+  }
+  if (g.phase === "vote") v.voted = Object.keys(r.votes);
+  if (g.phase === "spot" || g.phase === "escape" || done) Object.assign(v, { spy: r.spy, accused: r.accused || null, caught: !!r.caught });
+  if (done) Object.assign(v, { place: r.place, roles: r.roles, votes: r.votes, res: r.res });
+  return v;
+}

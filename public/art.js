@@ -1,0 +1,44 @@
+// 3B görseller: Microsoft Fluent Emoji (MIT), public/3d. Her yer: c renkler, o üç nesne, r beş rol [karakter, eşya].
+export const ART = {
+  alsancak: {"c":["#c2316b","#35124a"],"o":["clinking-beer-mugs","night-with-stars","musical-notes"],"r":[["man-beard-l","cocktail-glass"],["man-office-worker-l","no-entry"],["man-singer-ml","guitar"],["man-cook-m","oyster"],["man-running-m","money-with-wings"]]},
+  meyhane: {"c":["#c8413b","#4a1220"],"o":["clinking-glasses","fish","musical-notes"],"r":[["man-in-tuxedo-ml","wine-glass"],["man-frowning-ml","broken-heart"],["man-white-hair-l","saxophone"],["man-bald-m","receipt"],["woman-singer-ml","microphone"]]},
+  dugun: {"c":["#f28bab","#8c2d5a"],"o":["bouquet","party-popper","ring"],"r":[["woman-with-veil-ml","bouquet"],["man-in-tuxedo-m","ring"],["old-woman-m","coin"],["man-dancing-m","drum"],["man-technologist-l","video-camera"]]},
+  yilbasi: {"c":["#2f9a68","#0f3a3f"],"o":["christmas-tree","wrapped-gift","fireworks"],"r":[["old-man-m","clinking-beer-mugs"],["woman-raising-hand-m","ticket"],["woman-facepalming-l","pot-of-food"],["man-pouting-l","loudspeaker"],["santa-claus-m","wrapped-gift"]]},
+  cajun: {"c":["#ff9d2e","#c8321f"],"o":["hamburger","french-fries","poultry-leg"],"r":[["woman-office-worker-l","credit-card"],["man-factory-worker-m","french-fries"],["man-biking-m","takeout-box"],["man-raising-hand-m","canned-food"],["man-shrugging-l","thinking-face"]]},
+  kumrucu: {"c":["#4fb3e0","#c8702a"],"o":["sandwich","tomato","cheese-wedge"],"r":[["man-cook-m","sandwich"],["boy-m","bread"],["man-student-ml","yawning-face"],["man-bald-ml","money-bag"],["woman-blonde-hair-ml","camera"]]},
+  kiraathane: {"c":["#c98a3c","#4b2a14"],"o":["hot-beverage","game-die","newspaper"],"r":[["man-tipping-hand-l","hot-beverage"],["man-supervillain-l","joker"],["old-man-m","newspaper"],["man-facepalming-m","game-die"],["woman-with-headscarf-l","handbag"]]},
+  caybahcesi: {"c":["#58b56a","#155a4a"],"o":["teapot","sunflower","deciduous-tree"],"r":[["man-in-tuxedo-ml","teapot"],["old-woman-l","sunflower"],["man-red-hair-l","rose"],["old-man-m","baby-l"],["woman-with-headscarf-m","bouquet"]]},
+  vapur: {"c":["#1b8fd6","#0a3a7a"],"o":["ferry","anchor","bird"],"r":[["man-pilot-l","ship"],["man-tipping-hand-l","hot-beverage"],["woman-curly-hair-ml","bagel"],["man-pouting-l","telephone-receiver"],["woman-red-hair-m","camera-with-flash"]]},
+  dolmus: {"c":["#ffbf2e","#c8641a"],"o":["minibus","coin","bus-stop"],"r":[["man-mechanic-m","automobile"],["woman-tipping-hand-l","euro-banknote"],["man-climbing-ml","dashing-away"],["woman-raising-hand-m","stop-sign"],["man-student-l","zzz"]]},
+  otogar: {"c":["#5b8def","#28356e"],"o":["bus","luggage","ticket"],"r":[["man-raising-hand-m","megaphone"],["man-office-worker-l","droplet"],["boy-ml","military-helmet"],["woman-with-headscarf-l","loudly-crying-face"],["woman-running-l","luggage"]]},
+  ucak: {"c":["#6fb4f0","#2a58b8"],"o":["airplane","cloud","globe-showing-europe-africa"],"r":[["man-pilot-ml","airplane"],["woman-pilot-m","beverage-box"],["woman-frowning-ml","face-screaming-in-fear"],["old-man-ml","clapping-hands-l"],["woman-blonde-hair-l","window"]]},
+  pazar: {"c":["#6fc05a","#1f6b45"],"o":["watermelon","tomato","shopping-bags"],"r":[["man-farmer-l","tomato"],["woman-with-headscarf-m","dollar-banknote"],["man-white-hair-m","cherries"],["man-police-officer-m","clipboard"],["man-bowing-m","shopping-bags"]]},
+  market: {"c":["#25b3a0","#0c5560"],"o":["shopping-cart","glass-of-milk","banana"],"r":[["woman-office-worker-m","abacus"],["man-factory-worker-ml","package"],["boy-l","shopping-cart"],["old-woman-ml","basket"],["woman-raising-hand-l","label"]]},
+  plaj: {"c":["#ffb648","#e0603a"],"o":["beach-with-umbrella","sun","spiral-shell"],"r":[["man-swimming-m","ring-buoy"],["man-farmer-m","ear-of-corn"],["man-red-hair-l","lotion-bottle"],["man-facepalming-l","umbrella-on-ground"],["girl-m","bucket"]]},
+  otel: {"c":["#e3b04b","#7a4a18"],"o":["hotel","bellhop-bell","key"],"r":[["woman-tipping-hand-l","bellhop-bell"],["man-guard-m","luggage"],["man-bald-ml","shallow-pan-of-food"],["man-dancing-l","megaphone"],["woman-in-lotus-position-l","sunglasses"]]},
+  kamp: {"c":["#2f9a70","#10303c"],"o":["camping","fire","evergreen-tree"],"r":[["man-shrugging-m","fire"],["man-singer-l","guitar"],["woman-gesturing-no-m","bear"],["man-beard-m","compass"],["man-technologist-ml","low-battery"]]},
+  stadyum: {"c":["#3fa653","#0e4427"],"o":["soccer-ball","stadium","trophy"],"r":[["man-gesturing-no-m","stopwatch"],["man-superhero-ml","megaphone"],["man-white-hair-l","clipboard"],["man-cook-l","bagel"],["man-facepalming-m","running-shoe"]]},
+  sinema: {"c":["#d23b3b","#3c0f22"],"o":["popcorn","clapper-board","ticket"],"r":[["man-guard-ml","ticket"],["woman-factory-worker-ml","popcorn"],["woman-tipping-hand-m","speech-balloon"],["man-bowing-m","mobile-phone-with-arrow"],["old-man-m","zzz"]]},
+  lunapark: {"c":["#ff6f91","#7b2a8c"],"o":["ferris-wheel","balloon","circus-tent"],"r":[["man-mechanic-l","ferris-wheel"],["man-bald-ml","balloon"],["woman-frowning-ml","nauseated-face"],["man-playing-handball-m","teddy-bear"],["woman-cook-ml","lollipop"]]},
+  hamam: {"c":["#27a79b","#0c4450"],"o":["hot-springs","soap","bubbles"],"r":[["man-bald-m","sponge"],["man-getting-massage-ml","loudly-crying-face"],["man-in-steamy-room-ml","party-popper"],["person-in-bed-m","zzz"],["man-tipping-hand-ml","roll-of-paper"]]},
+  kuafor: {"c":["#ef7fb0","#7a2f78"],"o":["scissors","lotion-bottle","mirror"],"r":[["man-artist-m","scissors"],["woman-red-hair-l","astonished-face"],["woman-tipping-hand-m","ear-ml"],["girl-m","broom"],["woman-with-veil-m","sparkles"]]},
+  spor: {"c":["#ff7a3c","#5c1f2e"],"o":["person-lifting-weights-m","flexed-biceps-m","water-wave"],"r":[["man-superhero-m","stopwatch"],["man-gesturing-ok-l","selfie-l"],["man-bald-m","sweat-droplets"],["man-lifting-weights-l","flexed-biceps-m"],["man-blonde-hair-ml","shower"]]},
+  hastane: {"c":["#4fc0cf","#176083"],"o":["hospital","stethoscope","pill"],"r":[["man-health-worker-m","stethoscope"],["woman-health-worker-m","syringe"],["woman-technologist-l","magnifying-glass-tilted-left"],["woman-with-headscarf-ml","worried-face"],["man-frowning-ml","adhesive-bandage"]]},
+  banka: {"c":["#3c9a6c","#123f3a"],"o":["bank","money-bag","credit-card"],"r":[["woman-office-worker-ml","dollar-banknote"],["man-police-officer-l","locked"],["man-bowing-l","page-facing-up"],["man-white-hair-l","hourglass-not-done"],["man-office-worker-l","briefcase"]]},
+  karakol: {"c":["#4a78d6","#1a2452"],"o":["police-car-light","oncoming-police-car","balance-scale"],"r":[["man-detective-l","hot-beverage"],["woman-police-officer-l","memo"],["woman-facepalming-m","purse"],["man-shrugging-m","red-question-mark"],["woman-judge-m","briefcase"]]},
+  okul: {"c":["#f0a63a","#8a3f1f"],"o":["school","books","pencil"],"r":[["woman-teacher-ml","triangular-ruler"],["man-teacher-ml","file-folder"],["boy-l","eyes"],["woman-cook-l","sandwich"],["girl-ml","notebook"]]},
+  ofis: {"c":["#6d84a8","#262f4a"],"o":["office-building","laptop","bar-chart"],"r":[["man-office-worker-m","chart-decreasing"],["woman-student-l","hot-beverage"],["woman-teacher-m","calendar"],["man-technologist-m","desktop-computer"],["man-supervillain-l","e-mail"]]},
+  apartman: {"c":["#9b7fd0","#3b2a63"],"o":["house","bell","speech-balloon"],"r":[["man-teacher-m","clipboard"],["man-gesturing-no-m","receipt"],["woman-pouting-m","broom"],["man-mechanic-ml","key"],["woman-with-headscarf-ml","teapot"]]},
+  kizisteme: {"c":["#f07f94","#a02c50"],"o":["ring","chocolate-bar","bouquet"],"r":[["man-in-tuxedo-l","sweat-droplets"],["woman-raising-hand-m","salt"],["man-pouting-l","crossed-swords"],["old-woman-m","speaking-head"],["boy-ml","chocolate-bar"]]}
+};
+export const AVATARS = ["man-beard-ml", "woman-red-hair-m", "man-curly-hair-ml", "man-bald-m", "old-woman-m", "woman-curly-hair-l", "man-red-hair-ml", "woman-blonde-hair-ml", "boy-m", "old-man-m", "woman-with-headscarf-l", "man-blonde-hair-m"];
+const SPY = "man-detective-ml";
+const im = (n, c = "") => `<img class="${c}" src="/3d/${n}.webp" alt="" width="256" height="256" draggable="false">`;
+const glow = id => `--a:${ART[id].c[0]};--b:${ART[id].c[1]}`;
+export const tileArt = id => `<div class="glow" style="${glow(id)}">${im(ART[id].o[0])}</div>`;
+export const hero = (id, inner = "") => `<div class="hero glow" style="${glow(id)}">${ART[id].o.map((o, i) => im(o, "o" + i)).join("")}${inner}</div>`;
+export const card = (id, i) => hero(id, im(ART[id].r[i][0], "who") + im(ART[id].r[i][1], "prop"));
+export const spyCard = () => `<div class="hero glow" style="--a:#ff5a45;--b:#6d1428">${im("red-question-mark", "o0")}${im("eyes", "o1")}${im("magnifying-glass-tilted-left", "o2")}${im(SPY, "who")}</div>`;
+export const avatar = i => im(AVATARS[i]);
+export const role = (id, i) => im(ART[id].r[i][0]);
+export const spy = im(SPY);
