@@ -171,6 +171,11 @@ export function act(g, pid, m, now) {
     case "kick": if (host && g.phase === "lobby" && m.id !== pid) g.players = g.players.filter(p => p.id !== m.id); break;
     case "final": if (host && g.phase === "result") g.phase = "final"; break;
     case "reset": if (host && g.phase === "final") { for (const p of g.players) { p.score = 0; p.st = {}; } g.round = 0; g.phase = "lobby"; g.r = null; } break;
+    case "leave": // tur ortasında oyuncu silinmez, yoksa casus kaybolabilir
+      if (!["lobby", "result", "final"].includes(g.phase) && inRound) throw new Error("Tur bitince çıkabilirsin");
+      g.players = g.players.filter(p => p.id !== pid);
+      if (r?.pour) r.pour.picks = r.pour.picks.filter(k => k.by !== pid && thirsty(g, k).length);
+      break;
     case "lobby": if (host && (g.phase === "result" || g.phase === "final")) { g.phase = "lobby"; g.r = null; } break;
     case "suspect": if (g.phase === "play" && target(m.id)) { if (r.sus[pid] === m.id) delete r.sus[pid]; else r.sus[pid] = m.id; } break;
     case "ready": if (g.phase === "play" && inRound) r.ready[pid] = !r.ready[pid]; break;

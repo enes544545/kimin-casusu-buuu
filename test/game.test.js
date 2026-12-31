@@ -151,3 +151,10 @@ test("herkese açık kopyada Shot Modu açılamaz, özel kopyada açılır", () 
     act(g, p.id, { t: "shots", v: true }, 0); assert.equal(!!g.shots, !pub); assert.equal(view(g, p.id, 0).pub, pub);
   }
 });
+test("odadan çıkma: kurucu çıkınca kuruculuk geçer, tur ortasında çıkılmaz", () => {
+  const g = setup(), host = g.players[0].id;
+  assert.throws(() => act(g, host, { t: "leave" }, 1)); assert.equal(g.players.length, 6);
+  act(g, g.r.spy, { t: "guess", id: g.r.place }, 1); act(g, host, { t: "leave" }, 2);
+  assert.equal(g.players.length, 5); const h = view(g, g.players[0].id, 2).host; assert.equal(h, g.players[0].id);
+  act(g, h, { t: "start" }, 3); assert.equal(g.phase, "play"); assert.equal(g.r.order.length, 5);
+});

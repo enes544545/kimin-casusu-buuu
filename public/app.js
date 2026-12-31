@@ -80,7 +80,7 @@ function lobby() {
   const url = `${location.origin}/?oda=${s.code}`;
   frame("lobby" + isHost(), `<section class="panel center"><p class="soft">Arkadaşların bu kodu okutsun</p><div class="qr" id="qr"></div><div class="code">${s.code}</div><button class="btn small" data-a="copy">Bağlantıyı kopyala</button></section>
   <h2 id="cnt"></h2><section class="people" id="ppl"></section>
-  ${isHost() ? `<section class="panel"><p>Soru süresi</p><div class="seg" id="mins"></div></section>` : ""}<div id="shot"></div><div id="go"></div>`);
+  ${isHost() ? `<section class="panel"><p>Soru süresi</p><div class="seg" id="mins"></div></section>` : ""}<div id="shot"></div><div id="go"></div>${EXIT}`);
   put("#shot", shotPanel());
   const q = qrcode(0, "M"); q.addData(url); q.make(); put("#qr", q.createSvgTag({ scalable: true, margin: 0 }));
   put("#cnt", `${s.players.length} kişi geldi`);
@@ -103,7 +103,8 @@ function pourPanel() {
   ${picks.filter(k => k !== mine).map(k => `<p class="soft">${esc(pl(k.by).name)} ${k.why === "spy" ? "kime içireceğini" : "intikam için birini"} seçiyor…</p>`).join("")}${!list.length && !picks.length ? `<p class="soft">Bu tur kimse içmiyor.</p>` : ""}</section>`;
 }
 
-const wait = () => frame("wait", `<h2 class="center" style="margin-top:32vh">Bu tur devam ediyor</h2><p class="center">Bir sonraki tura katılacaksın.</p>`);
+const EXIT = `<button class="btn ghost" data-a="exit">Odadan çık</button>`;
+const wait = () => frame("wait", `<h2 class="center" style="margin-top:32vh">Bu tur devam ediyor</h2><p class="center">Bir sonraki tura katılacaksın.</p>${EXIT}`);
 
 function play() {
   if (seenRound !== s.code + s.round) { seenRound = s.code + s.round; crossed = new Set(JSON.parse(store.get("kcb-x-" + seenRound) || "[]")); confirmGuess = null; open = true; lastMeter = 0; tune(392, 523, 659); buzz(200); }
@@ -175,7 +176,7 @@ function escapeScreen() {
 function result() {
   const p = placeById[s.place], r = s.res, name = esc(pl(s.spy).name), g = r.guess && placeById[r.guess]?.name;
   const [h, t] = { escaped: ["Casus kaçtı!", `${name} hepinizi kandırdı.`], guessed: ["Casus yeri bildi!", `${name} oyunu erkenden bitirdi.`], stole: ["Casus zaferi çaldı!", `${name} yakalandı ama yeri bildi.`], caught: ["Casus yakalandı!", g ? `${name} “${g}” dedi, bilemedi.` : `${name} yeri bilemedi.`], missed: ["Casus yanıldı!", `${name} “${g}” dedi, bilemedi.`] }[r.how];
-  frame("res" + s.round + isHost(), `<h2>${h}</h2><p>${t}</p>${hero(p.id, `<div class="cast">${s.order.map(id => id === s.spy ? spyImg : role(p.id, s.roles[id])).join("")}</div>`).replace("hero glow", "hero glow res")}<h2 class="center">${p.name}</h2><div id="pour"></div><section class="rows" id="rows"></section><div id="go"></div><div id="shot"></div>`);
+  frame("res" + s.round + isHost(), `<h2>${h}</h2><p>${t}</p>${hero(p.id, `<div class="cast">${s.order.map(id => id === s.spy ? spyImg : role(p.id, s.roles[id])).join("")}</div>`).replace("hero glow", "hero glow res")}<h2 class="center">${p.name}</h2><div id="pour"></div><section class="rows" id="rows"></section><div id="go"></div><div id="shot"></div>${EXIT}`);
   put("#pour", pourPanel()); put("#shot", shotPanel());
   put("#rows", [...s.players].sort((a, b) => b.score - a.score).map(q => { const inn = s.order.includes(q.id), v = s.votes[q.id]; return `<div class="r ${q.id === s.spy ? "spy" : ""}">${face(q)}<div><b>${esc(q.name)}</b><small>${!inn ? "Bu tur yoktu" : q.id === s.spy ? "Casus" : esc(p.roles[s.roles[q.id]])}${v ? `, oyu: ${esc(pl(v).name)}` : ""}</small></div><strong>${q.score}${r.gain[q.id] ? ` <small>+${r.gain[q.id]}</small>` : ""}</strong></div>`; }).join(""));
   put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Yeni tur</button><button class="btn" data-a="final">Geceyi bitir</button></div>` : `<p class="center">${esc(pl(s.host).name)} yeni turu başlatacak</p>`);
@@ -185,7 +186,7 @@ const ICON = { drank: "sponge", escaped: "money-with-wings", failed: "sweat-drop
 function final() {
   const list = s.players.filter(p => s.titles[p.id]).sort((a, b) => b.score - a.score), top = list.filter(p => p.score === list[0]?.score);
   frame("final" + isHost(), `<section class="win"><img src="/3d/trophy.webp" alt="" width="256" height="256"><div class="faces">${top.map(face).join("")}</div><p>Gecenin kazananı</p><h2>${top.map(p => esc(p.name)).join(" ve ")}</h2></section>
-  <section class="rows">${list.map((p, i) => { const t = s.titles[p.id]; return `<div class="aw" style="animation-delay:${.5 + (list.length - 1 - i) * .55}s">${face(p)}<div><small>${esc(p.name)}, ${p.score} puan</small><h3>${t.name}</h3><small>${esc(t.why)}</small></div><img src="/3d/${ICON[t.k]}.webp" alt="" width="256" height="256"></div>`; }).join("")}</section><div id="go"></div>`);
+  <section class="rows">${list.map((p, i) => { const t = s.titles[p.id]; return `<div class="aw" style="animation-delay:${.5 + (list.length - 1 - i) * .55}s">${face(p)}<div><small>${esc(p.name)}, ${p.score} puan</small><h3>${t.name}</h3><small>${esc(t.why)}</small></div><img src="/3d/${ICON[t.k]}.webp" alt="" width="256" height="256"></div>`; }).join("")}</section><div id="go"></div>${EXIT}`);
   if (stageRun !== "final" + s.code + s.round) { stageRun = "final" + s.code + s.round; tune(523, 659, 784, 1047, 1319); buzz([200, 80, 300]); }
   put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Bir tur daha</button><button class="btn" data-a="reset">Sıfırdan başla</button></div>` : `<p class="center soft">İyi oyundu!</p>`);
 }
@@ -211,6 +212,10 @@ setInterval(tickUI, 250);
 /* ---- dokunuşlar ---- */
 const readName = () => { const n = $("#name").value.trim(); if (!n) { toast("Önce adını yaz"); $("#name").focus(); return null; } store.set("kcb-name", n); return n; };
 const A = {
+  exit: (_, b) => { // yanlışlıkla çıkmamak için iki dokunuş
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Emin misin? Çıkmak için tekrar dokun"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Odadan çık"; }, 4000); return; }
+    send({ t: "leave" }); leave();
+  },
   av: v => { avatar = +v; store.set("kcb-av", v); document.querySelectorAll(".avs button").forEach((b, i) => b.setAttribute("aria-pressed", i === avatar)); },
   new: async (_, b) => { const n = readName(); if (!n) return; b.disabled = true; try { const r = await (await fetch("/api/new", { method: "POST" })).json(); r.code ? connect(r.code, n) : toast(r.error); } catch { toast("Oda açılamadı, tekrar dene"); } b.disabled = false; },
   copy: async () => { try { await navigator.clipboard.writeText(`${location.origin}/?oda=${s.code}`); toast("Bağlantı kopyalandı"); } catch { toast(`${location.host}/?oda=${s.code}`); } },
