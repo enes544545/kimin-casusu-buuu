@@ -22,11 +22,13 @@ export default {
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    // Yoklamalar odayı uyandırmasın: boşta bekleyen oda günlük ücretsiz sınırdan yemez.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"ping"}', '{"t":"pong"}'));
     ctx.blockConcurrencyWhile(async () => { this.g = await ctx.storage.get("g"); });
   }
   async create(code) {
     if (this.g) return false;
-    this.g = newGame(code, Date.now(), Number(this.env.FAST) || 1);
+    this.g = newGame(code, Date.now(), Number(this.env.FAST) || 1, this.env.PUBLIC === "1");
     await this.save();
     return true;
   }

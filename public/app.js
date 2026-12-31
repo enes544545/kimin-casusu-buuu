@@ -32,7 +32,7 @@ function connect(c, name) {
     if (w !== ws) return;
     const m = JSON.parse(e.data);
     ackd = true;
-    if (m.t === "state") { retry = 0; $("#net").hidden = true; skew = m.s.now - Date.now(); s = m.s; store.set("kcb-room", c); history.replaceState(null, "", "/?oda=" + c); render(); awake(); }
+    if (m.t === "state") { retry = 0; $("#net").hidden = true; skew = m.s.now - Date.now(); s = m.s; if (s.pub) placeById.cajun.name = "Hamburgerci"; store.set("kcb-room", c); history.replaceState(null, "", "/?oda=" + c); render(); awake(); }
     else if (m.t === "error") { toast(m.msg); if (!s) leave(false); }
     else if (m.t === "gone") { toast("Böyle bir oda yok"); leave(); }
     else if (m.t === "kicked") { toast("Odadan çıkarıldın"); leave(); }
@@ -91,7 +91,7 @@ function lobby() {
 }
 
 const SEG = (act, cur, o) => `<div class="seg">${o.map(([v, t]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
-const shotPanel = () => !isHost() && !s.shots ? "" : `<section class="panel shotp"><div class="sh"><img src="/3d/tumbler-glass.webp" alt="" width="256" height="256"><div><h3>Shot Modu</h3><p class="soft">18 yaş ve üstü. Her tur sonunda kimin içeceği çıkar.</p></div></div>
+const shotPanel = () => s.pub || (!isHost() && !s.shots) ? "" : `<section class="panel shotp"><div class="sh"><img src="/3d/tumbler-glass.webp" alt="" width="256" height="256"><div><h3>Shot Modu</h3><p class="soft">18 yaş ve üstü. Her tur sonunda kimin içeceği çıkar.</p></div></div>
   ${isHost() ? SEG("shots", s.shots ? "1" : "", [["", "Kapalı"], ["1", "Açık"]]) : ""}
   ${s.shots ? `<p>Sen ne içiyorsun?</p>${SEG("drink", s.drink, [["shot", "Shot"], ["sip", "Yudum"], ["none", "Alkolsüz"]])}<p class="soft">Alkolsüz seçene komik ceza çıkar. 4 shottan sonra herkese ceza gelir. Araba kullanacaksan alkolsüz seç.</p>` : ""}</section>`;
 const DRINK = { shot: ["tumbler-glass", "1 shot"], sip: ["droplet", "1 yudum"], dare: ["game-die", "Ceza"] };

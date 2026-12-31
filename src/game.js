@@ -12,7 +12,8 @@ const rnd = n => { // önyargısız rastgele tam sayı
 };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export const newGame = (code, now, speed = 1) => ({ code, created: now, speed, phase: "lobby", minutes: 8, round: 0, used: [], players: [], r: null });
+// pub: herkese açık (YouTube) kopya; Shot Modu yok, özel mekân adı yok.
+export const newGame = (code, now, speed = 1, pub = false) => ({ code, pub, created: now, speed, phase: "lobby", minutes: 8, round: 0, used: [], players: [], r: null });
 
 const find = (g, id) => g.players.find(p => p.id === id);
 export const hostId = g => (g.players.find(p => p.on) || g.players[0])?.id;
@@ -156,7 +157,7 @@ export function act(g, pid, m, now) {
   switch (m.t) {
     case "start": if (host && ["lobby", "result", "final"].includes(g.phase)) start(g, now); break;
     case "minutes": if (host && g.phase !== "play" && [5, 8, 10].includes(m.v)) g.minutes = m.v; break;
-    case "shots": if (host && (g.phase === "lobby" || g.phase === "result")) g.shots = !!m.v; break;
+    case "shots": if (host && !g.pub && (g.phase === "lobby" || g.phase === "result")) g.shots = !!m.v; break;
     case "drink": if (["shot", "sip", "none"].includes(m.v)) { const p = find(g, pid); if (p) p.drink = m.v; } break;
     case "pour": {
       const k = g.phase === "result" && r.pour?.picks.find(k => k.by === pid && thirsty(g, k).includes(m.id));
@@ -205,7 +206,7 @@ function meter(g, now) {
 // Bir oyuncunun görebileceği her şey. Casusun kimliği ve yer, zamanı gelmeden buradan çıkmaz.
 export function view(g, pid, now) {
   const r = g.r, me = find(g, pid);
-  const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, shots: !!g.shots, drink: me?.drink || "sip", me: pid, host: hostId(g),
+  const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, pub: !!g.pub, shots: !!g.shots, drink: me?.drink || "sip", me: pid, host: hostId(g),
     players: g.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score, on: p.on })) };
   if (g.phase === "final") return { ...v, titles: titles(g) };
   if (!r || !me) return v;

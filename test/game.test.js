@@ -145,3 +145,9 @@ test("Shot Modu: casus tur ortasında yeri bilirse casus hariç herkes içer, bi
     assert.equal(g.r.pour.picks.length, 0);
   }
 });
+test("herkese açık kopyada Shot Modu açılamaz, özel kopyada açılır", () => {
+  for (const pub of [true, false]) {
+    const g = newGame("TEST", 0, 1, pub); const p = join(g, "token-token-token-1", "A", 1);
+    act(g, p.id, { t: "shots", v: true }, 0); assert.equal(!!g.shots, !pub); assert.equal(view(g, p.id, 0).pub, pub);
+  }
+});
