@@ -80,13 +80,27 @@ function lobby() {
   const url = `${location.origin}/?oda=${s.code}`;
   frame("lobby" + isHost(), `<section class="panel center"><p class="soft">Arkadaşların bu kodu okutsun</p><div class="qr" id="qr"></div><div class="code">${s.code}</div><button class="btn small" data-a="copy">Bağlantıyı kopyala</button></section>
   <h2 id="cnt"></h2><section class="people" id="ppl"></section>
-  ${isHost() ? `<section class="panel"><p>Soru süresi</p><div class="seg" id="mins"></div></section>` : ""}<div id="go"></div>`);
+  ${isHost() ? `<section class="panel"><p>Soru süresi</p><div class="seg" id="mins"></div></section>` : ""}<div id="shot"></div><div id="go"></div>`);
+  put("#shot", shotPanel());
   const q = qrcode(0, "M"); q.addData(url); q.make(); put("#qr", q.createSvgTag({ scalable: true, margin: 0 }));
   put("#cnt", `${s.players.length} kişi geldi`);
   put("#ppl", s.players.map(p => `<div class="pl ${p.on ? "" : "off"}">${face(p)}${esc(p.name)}<small>${p.id === s.host ? "Kurucu" : p.on ? "Hazır" : "Bağlantı yok"}</small>${isHost() && p.id !== s.me ? `<button class="x" data-a="kick" data-v="${p.id}" aria-label="${esc(p.name)} oyuncusunu çıkar">×</button>` : ""}</div>`).join(""));
   put("#mins", [5, 8, 10].map(m => `<button data-a="min" data-v="${m}" aria-pressed="${m === s.minutes}">${m} dk</button>`).join(""));
   const n = s.players.filter(p => p.on).length;
   put("#go", isHost() ? `<button class="btn red" data-a="start" ${n < 3 ? "disabled" : ""}>${n < 3 ? "En az 3 kişi gerekli" : "Başlat"}</button>` : `<p class="center">${esc(pl(s.host).name)} oyunu başlatacak</p>`);
+}
+
+const SEG = (act, cur, o) => `<div class="seg">${o.map(([v, t]) => `<button data-a="${act}" data-v="${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>`;
+const shotPanel = () => !isHost() && !s.shots ? "" : `<section class="panel shotp"><div class="sh"><img src="/3d/tumbler-glass.webp" alt="" width="256" height="256"><div><h3>Shot Modu</h3><p class="soft">18 yaş ve üstü. Her tur sonunda kimin içeceği çıkar.</p></div></div>
+  ${isHost() ? SEG("shots", s.shots ? "1" : "", [["", "Kapalı"], ["1", "Açık"]]) : ""}
+  ${s.shots ? `<p>Sen ne içiyorsun?</p>${SEG("drink", s.drink, [["shot", "Shot"], ["sip", "Yudum"], ["none", "Alkolsüz"]])}<p class="soft">Alkolsüz seçene komik ceza çıkar. 4 shottan sonra herkese ceza gelir. Araba kullanacaksan alkolsüz seç.</p>` : ""}</section>`;
+const DRINK = { shot: ["tumbler-glass", "1 shot"], sip: ["droplet", "1 yudum"], dare: ["game-die", "Ceza"] };
+function pourPanel() {
+  if (!s.pour) return "";
+  const { list, picks } = s.pour, mine = picks.find(k => k.by === s.me);
+  return `<section class="panel pour"><h3>Bu turun shotları</h3>${list.map(x => `<div class="po"><img src="/3d/${DRINK[x.kind][0]}.webp" alt="" width="256" height="256"><div><b>${esc(pl(x.id).name)}: ${DRINK[x.kind][1]}</b>${x.dare ? `<p>${esc(x.dare)}${x.full ? " (4 shot sınırı doldu)" : ""}</p>` : ""}${x.by ? `<p class="soft">${esc(pl(x.by).name)} seçti</p>` : ""}</div></div>`).join("")}
+  ${mine ? `<p><b>${mine.why === "spy" ? "Kazandın! Kime içiriyorsun?" : "Boş yere suçlandın. İntikam zamanı, kime içiriyorsun?"}</b></p><div class="sus">${mine.from.map(id => `<button data-a="pour" data-v="${id}">${face(pl(id))}${esc(pl(id).name)}</button>`).join("")}</div>` : ""}
+  ${picks.filter(k => k !== mine).map(k => `<p class="soft">${esc(pl(k.by).name)} ${k.why === "spy" ? "kime içireceğini" : "intikam için birini"} seçiyor…</p>`).join("")}${!list.length && !picks.length ? `<p class="soft">Bu tur kimse içmiyor.</p>` : ""}</section>`;
 }
 
 const wait = () => frame("wait", `<h2 class="center" style="margin-top:32vh">Bu tur devam ediyor</h2><p class="center">Bir sonraki tura katılacaksın.</p>`);
@@ -161,12 +175,13 @@ function escapeScreen() {
 function result() {
   const p = placeById[s.place], r = s.res, name = esc(pl(s.spy).name), g = r.guess && placeById[r.guess]?.name;
   const [h, t] = { escaped: ["Casus kaçtı!", `${name} hepinizi kandırdı.`], guessed: ["Casus yeri bildi!", `${name} oyunu erkenden bitirdi.`], stole: ["Casus zaferi çaldı!", `${name} yakalandı ama yeri bildi.`], caught: ["Casus yakalandı!", g ? `${name} “${g}” dedi, bilemedi.` : `${name} yeri bilemedi.`], missed: ["Casus yanıldı!", `${name} “${g}” dedi, bilemedi.`] }[r.how];
-  frame("res" + s.round + isHost(), `<h2>${h}</h2><p>${t}</p>${hero(p.id, `<div class="cast">${s.order.map(id => id === s.spy ? spyImg : role(p.id, s.roles[id])).join("")}</div>`).replace("hero glow", "hero glow res")}<h2 class="center">${p.name}</h2><section class="rows" id="rows"></section><div id="go"></div>`);
+  frame("res" + s.round + isHost(), `<h2>${h}</h2><p>${t}</p>${hero(p.id, `<div class="cast">${s.order.map(id => id === s.spy ? spyImg : role(p.id, s.roles[id])).join("")}</div>`).replace("hero glow", "hero glow res")}<h2 class="center">${p.name}</h2><div id="pour"></div><section class="rows" id="rows"></section><div id="go"></div><div id="shot"></div>`);
+  put("#pour", pourPanel()); put("#shot", shotPanel());
   put("#rows", [...s.players].sort((a, b) => b.score - a.score).map(q => { const inn = s.order.includes(q.id), v = s.votes[q.id]; return `<div class="r ${q.id === s.spy ? "spy" : ""}">${face(q)}<div><b>${esc(q.name)}</b><small>${!inn ? "Bu tur yoktu" : q.id === s.spy ? "Casus" : esc(p.roles[s.roles[q.id]])}${v ? `, oyu: ${esc(pl(v).name)}` : ""}</small></div><strong>${q.score}${r.gain[q.id] ? ` <small>+${r.gain[q.id]}</small>` : ""}</strong></div>`; }).join(""));
   put("#go", isHost() ? `<div class="row"><button class="btn red" data-a="start">Yeni tur</button><button class="btn" data-a="final">Geceyi bitir</button></div>` : `<p class="center">${esc(pl(s.host).name)} yeni turu başlatacak</p>`);
 }
 
-const ICON = { escaped: "money-with-wings", failed: "sweat-droplets", right: "magnifying-glass-tilted-left", blamed: "broken-heart", wrong: "crossed-swords", hints: "thinking-face", rush: "stopwatch", calm: "trophy", ghost: "bubbles" };
+const ICON = { drank: "sponge", escaped: "money-with-wings", failed: "sweat-droplets", right: "magnifying-glass-tilted-left", blamed: "broken-heart", wrong: "crossed-swords", hints: "thinking-face", rush: "stopwatch", calm: "trophy", ghost: "bubbles" };
 function final() {
   const list = s.players.filter(p => s.titles[p.id]).sort((a, b) => b.score - a.score), top = list.filter(p => p.score === list[0]?.score);
   frame("final" + isHost(), `<section class="win"><img src="/3d/trophy.webp" alt="" width="256" height="256"><div class="faces">${top.map(face).join("")}</div><p>Gecenin kazananı</p><h2>${top.map(p => esc(p.name)).join(" ve ")}</h2></section>
@@ -199,7 +214,7 @@ const A = {
   av: v => { avatar = +v; store.set("kcb-av", v); document.querySelectorAll(".avs button").forEach((b, i) => b.setAttribute("aria-pressed", i === avatar)); },
   new: async (_, b) => { const n = readName(); if (!n) return; b.disabled = true; try { const r = await (await fetch("/api/new", { method: "POST" })).json(); r.code ? connect(r.code, n) : toast(r.error); } catch { toast("Oda açılamadı, tekrar dene"); } b.disabled = false; },
   copy: async () => { try { await navigator.clipboard.writeText(`${location.origin}/?oda=${s.code}`); toast("Bağlantı kopyalandı"); } catch { toast(`${location.host}/?oda=${s.code}`); } },
-  kick: id => send({ t: "kick", id }), min: v => send({ t: "minutes", v: +v }), start: () => send({ t: "start" }), final: () => send({ t: "final" }), reset: () => send({ t: "reset" }),
+  kick: id => send({ t: "kick", id }), min: v => send({ t: "minutes", v: +v }), start: () => send({ t: "start" }), final: () => send({ t: "final" }), shots: v => send({ t: "shots", v: !!v }), drink: v => send({ t: "drink", v }), pour: id => send({ t: "pour", id }), reset: () => send({ t: "reset" }),
   card: () => { open = true; play(); }, close: () => { open = false; confirmGuess = null; layer.innerHTML = ""; },
   hint: () => send({ t: "hint" }), pow: v => send({ t: "power", v }), gopen: () => { confirmGuess = ""; sheet(); layer.firstChild.scrollTop = 0; }, aim: v => { confirmGuess = v; sheet(); }, guess: () => send({ t: "guess", id: confirmGuess }), last: id => send({ t: "guess", id }),
   sus: id => send({ t: "suspect", id }), ready: () => send({ t: "ready" }), vote: id => { buzz(40); send({ t: "vote", id }); },

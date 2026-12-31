@@ -102,3 +102,38 @@ test("gece sonu unvanları gerçek oylardan çıkar, kimse unvansız kalmaz", ()
   assert.ok(!Object.values(t).some(x => x.name === "Usta Casus"));
   act(g, host, { t: "reset" }, now); assert.equal(g.phase, "lobby"); assert.ok(g.players.every(p => p.score === 0));
 });
+
+const shotRound = (g, votes, guess) => { // votes(id, spy, others) -> hedef
+  let now = g.r.start + 480e3; const spy = g.r.spy, o = others(g); tick(g, now);
+  g.r.order.forEach(id => act(g, id, { t: "vote", id: votes(id, spy, o) }, now)); tick(g, now += 10e3);
+  if (g.phase === "escape") act(g, spy, { t: "guess", id: guess ? g.r.place : PLACES.find(p => p.id !== g.r.place).id }, now);
+  assert.equal(g.phase, "result"); return { spy, o, now };
+};
+test("Shot Modu: yakalanan casus içer, masum intikam alır, turda en fazla bir", () => {
+  const g = setup(); g.shots = true;
+  const { spy, o, now } = shotRound(g, (id, spy, o) => id === spy ? o[0] : id === o[1] ? o[0] : spy, false);
+  assert.deepEqual(g.r.pour.list, [{ id: spy, kind: "sip" }]);
+  assert.deepEqual(view(g, o[0], now).pour.picks, [{ by: o[0], why: "revenge", from: [o[1]] }]);
+  act(g, o[2], { t: "pour", id: o[1] }, now); assert.equal(g.r.pour.list.length, 1); // seçme hakkı yok
+  act(g, o[0], { t: "pour", id: o[3] }, now); assert.equal(g.r.pour.list.length, 1); // oy vermeyene olmaz
+  act(g, o[0], { t: "pour", id: o[1] }, now); act(g, o[0], { t: "pour", id: o[1] }, now);
+  assert.equal(g.r.pour.list.length, 2); assert.equal(g.r.pour.picks.length, 0);
+});
+test("Shot Modu: casus kaçarsa yanlış oy verenler, yeri çalarsa casusun seçtiği içer", () => {
+  let g = setup(); g.shots = true;
+  let x = shotRound(g, (id, spy, o) => id === o[0] ? spy : o[0]);
+  assert.deepEqual(new Set(g.r.pour.list.map(p => p.id)), new Set(x.o.slice(1)));
+  g = setup(); g.shots = true;
+  x = shotRound(g, (id, spy, o) => id === spy ? o[0] : spy, true);
+  assert.equal(g.r.pour.list.length, 0); act(g, x.spy, { t: "pour", id: x.o[2] }, x.now); assert.equal(g.r.pour.list[0].id, x.o[2]);
+});
+test("Shot Modu: alkolsüze ceza, 4 shottan sonra ceza, sıfırlamak sınırı sıfırlamaz", () => {
+  for (const [drink, shots, kind] of [["none", 0, "dare"], ["shot", 0, "shot"], ["shot", 4, "dare"], ["sip", 4, "sip"]]) {
+    const g = setup(); g.shots = true; const p = g.players.find(p => p.id === g.r.spy);
+    act(g, p.id, { t: "drink", v: drink }, 1); p.shots = shots;
+    const { now } = shotRound(g, (id, spy, o) => id === spy ? o[0] : spy, false);
+    assert.equal(g.r.pour.list[0].kind, kind); assert.equal(!!g.r.pour.list[0].dare, kind === "dare");
+    const before = p.shots; act(g, g.players[0].id, { t: "final" }, now); act(g, g.players[0].id, { t: "reset" }, now); assert.equal(p.shots, before);
+  }
+  const g = setup(); shotRound(g, (id, spy, o) => id === spy ? o[0] : spy, false); assert.equal(view(g, g.r.spy, 0).pour, null); // kapalıyken yok
+});

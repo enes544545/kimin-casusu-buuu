@@ -88,5 +88,16 @@ export const HINTS = [
   ["out", "Bugün hava buraya uygun mu?"], ["out", "Yağmur yağsa ne yaparsın?"],
 ].map(h => (Array.isArray(h) ? { tag: h[0], q: h[1] } : { q: h }));
 
+// Shot Modu'nda içmeyenlere ya da sınırı dolanlara çıkan cezalar.
+export const DARES = [
+  "Bir sonraki tura kadar şarkı söyler gibi konuş", "Sağındaki kişiye 30 saniye boyunca iltifat et", "En iyi dayı taklidini yap",
+  "Bir dakika boyunca haber spikeri gibi konuş", "Sessizce bir film anlat, biri bilene kadar bitmez", "Oturduğun yerden 20 saniye halay çek",
+  "Gruptan birini taklit et, kim olduğunu bulsunlar", "Bir sonraki tura kadar herkese \"efendim\" diye hitap et", "Çocukken yaptığın en saçma şeyi anlat",
+  "Pazarcı gibi bağırarak masadaki bir eşyayı sat", "10 squat yap, herkes saysın", "Bir sonraki tura kadar gülmek yasak",
+  "Herkese su getir", "Robot gibi dans et, 20 saniye", "Kız istemeye gelmiş gibi konuşma yap", "Seçtikleri bir şarkının nakaratını söyle",
+  "Bir dakika boyunca gözünü kırpmadan ciddi dur, herkes seni güldürsün", "Telefonundaki en eski selfie'yi göster", "Dolmuş şoförü gibi herkesi yerine oturt",
+  "Bir sonraki tura kadar cümlelerini \"kaptan\" diye bitir", "Tekerleme söyle: Bu yoğurdu sarımsaklasak da mı saklasak", "Solundaki kişinin bir hareketini tur boyunca taklit et",
+];
+
 export const placeById = Object.fromEntries(PLACES.map(p => [p.id, p]));
 export const hintsFor = p => HINTS.filter(h => !h.tag || p.tags.split(" ").includes(h.tag)).map(h => h.q);

@@ -13,7 +13,8 @@ await ph[0].goto(URL_); await ph[0].fill("#name", names[0]); await ph[0].waitFor
 await ph[0].click("[data-a=new]"); await ph[0].waitForSelector(".code");
 const code = await ph[0].textContent(".code");
 for (const [i, p] of ph.entries()) if (i) { await p.goto(`${URL_}/?oda=${code}`); await p.click(`[data-a=av][data-v="${i * 2 - 1}"]`); await p.fill("#name", p.n); await p.click("[type=submit]"); await p.waitForSelector(".code"); }
-await ph[0].waitForFunction(() => document.querySelectorAll(".pl").length === 6); await shot(ph[0], "2-lobi");
+await ph[0].waitForFunction(() => document.querySelectorAll(".pl").length === 6); await ph[0].click('[data-a=shots][data-v="1"]'); await all(p => p.waitForSelector("[data-a=drink]")); await ph[1].click("[data-a=drink][data-v=shot]"); await ph[2].click("[data-a=drink][data-v=none]"); await ph[2].waitForSelector('[data-a=drink][data-v=none][aria-pressed=true]');
+await ph[0].screenshot({ path: "shots/2-lobi.png", fullPage: true });
 for (const round of [1, 2]) {
   await ph[0].click("[data-a=start]");
   await all(p => p.waitForSelector(".sheet"));
@@ -38,7 +39,9 @@ for (const round of [1, 2]) {
   await rest[0].waitForSelector(".crew .lit"); await rest[0].waitForTimeout(1500); await shot(rest[0], "7a-sahne" + round);
   await rest[0].waitForSelector(".boo"); await rest[0].waitForTimeout(700); await shot(rest[0], "7b-sahne" + round);
   if (round === 1) { await spy.waitForSelector("[data-a=last]", { timeout: 15000 }); await shot(spy, "8-kacis"); await spy.locator("[data-a=last]").filter({ hasNotText: place }).first().click(); }
-  await all(p => p.waitForSelector(".res", { timeout: 15000 })); await ph[0].screenshot({ path: `shots/9-sonuc${round}.png`, fullPage: true });
+  await all(p => p.waitForSelector(".res", { timeout: 15000 })); await all(p => p.waitForSelector(".pour"));
+  if (round === 2) { await wrong.waitForSelector("[data-a=pour]"); await wrong.screenshot({ path: "shots/9-intikam.png", fullPage: true }); await wrong.click("[data-a=pour]"); await rest[0].waitForFunction(() => document.querySelectorAll(".po").length === 5); }
+  await rest[0].screenshot({ path: `shots/9-sonuc${round}.png`, fullPage: true });
   console.log(await ph[0].textContent("#app h2"));
 }
 await ph[0].click("[data-a=final]"); await all(p => p.waitForSelector(".aw")); await ph[0].waitForTimeout(4200); await ph[0].screenshot({ path: "shots/10-unvanlar.png", fullPage: true });

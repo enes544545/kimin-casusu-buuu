@@ -1,9 +1,9 @@
 // Oyunun bütün kuralları. Ağ ve depolama bilmez; durum düz bir JSON nesnesidir.
-import { PLACES, placeById, hintsFor } from "../public/data.js";
+import { PLACES, placeById, hintsFor, DARES } from "../public/data.js";
 
 export const VOTE_MS = 45e3, SPOT_MS = 9e3, ESCAPE_MS = 20e3, METER_MS = 10e3, ONEWORD_MS = 60e3;
 const METER_AT = [0.25, 0.6];
-export const MIN = 3, MAX = 8;
+export const MIN = 3, MAX = 8, MAX_SHOTS = 4;
 
 const rnd = n => { // önyargısız rastgele tam sayı
   const a = new Uint32Array(1), lim = 2 ** 32 - (2 ** 32 % n);
@@ -79,12 +79,40 @@ function finish(g, how, guess = null) {
     if (r.votes[p.id]) add(r.votes[p.id] === r.spy ? "right" : "wrong");
     if (r.asked[p.id]) add("hints");
   }
+  if (g.shots) shots(g, how);
   g.phase = "result";
   r.end = 0;
 }
 
+/* ---- Shot Modu ---- */
+// Bir turda kişi başı en fazla bir kez; alkolsüz seçene ve gecelik sınırı dolana ceza çıkar.
+function pour(g, id) {
+  const p = find(g, id), list = g.r.pour.list;
+  if (!p || list.some(x => x.id === id)) return;
+  const full = p.drink === "shot" && (p.shots || 0) >= MAX_SHOTS;
+  const kind = full || p.drink === "none" ? "dare" : p.drink === "shot" ? "shot" : "sip";
+  const x = { id, kind };
+  if (kind === "dare") {
+    g.dares = g.dares?.length ? g.dares : shuffle(DARES.map((_, i) => i));
+    Object.assign(x, { dare: DARES[g.dares.pop()], full });
+  } else { (p.st ??= {}).drank = (p.st.drank || 0) + 1; if (kind === "shot") p.shots = (p.shots || 0) + 1; }
+  list.push(x);
+}
+const thirsty = (g, k) => k.from.filter(id => !g.r.pour.list.some(x => x.id === id) && find(g, id));
+function shots(g, how) {
+  const r = g.r, voters = t => r.order.filter(id => r.votes[id] === t);
+  r.pour = { list: [], picks: [] };
+  if (how === "caught" || how === "missed") pour(g, r.spy);
+  else if (how === "escaped") r.order.filter(id => id !== r.spy && r.votes[id] && r.votes[id] !== r.spy).forEach(id => pour(g, id));
+  else r.pour.picks.push({ by: r.spy, why: "spy", from: r.order.filter(id => id !== r.spy) });
+  const blamed = r.order.filter(id => id !== r.spy && voters(id).length).sort((a, b) => voters(b).length - voters(a).length)[0];
+  if (blamed) r.pour.picks.push({ by: blamed, why: "revenge", from: voters(blamed) });
+  r.pour.picks = r.pour.picks.filter(k => thirsty(g, k).length);
+}
+
 // Sırayla: her unvan, o işi en çok yapan ve henüz unvanı olmayan oyuncuya gider.
 const TITLES = [
+  ["drank", "Gecenin Süngeri", n => `${n} kez içti`],
   ["escaped", "Usta Casus", n => `Casusken ${n} kez kazandı`],
   ["failed", "En Kötü Yalancı", n => `Casusken ${n} kez kaybetti`],
   ["right", "Dedektif", n => `Casusu ${n} kez doğru bildi`],
@@ -127,6 +155,17 @@ export function act(g, pid, m, now) {
   switch (m.t) {
     case "start": if (host && ["lobby", "result", "final"].includes(g.phase)) start(g, now); break;
     case "minutes": if (host && g.phase !== "play" && [5, 8, 10].includes(m.v)) g.minutes = m.v; break;
+    case "shots": if (host && (g.phase === "lobby" || g.phase === "result")) g.shots = !!m.v; break;
+    case "drink": if (["shot", "sip", "none"].includes(m.v)) { const p = find(g, pid); if (p) p.drink = m.v; } break;
+    case "pour": {
+      const k = g.phase === "result" && r.pour?.picks.find(k => k.by === pid && thirsty(g, k).includes(m.id));
+      if (!k) break;
+      r.pour.picks = r.pour.picks.filter(x => x !== k);
+      pour(g, m.id);
+      r.pour.list.at(-1).by = pid;
+      r.pour.picks = r.pour.picks.filter(k => thirsty(g, k).length);
+      break;
+    }
     case "kick": if (host && g.phase === "lobby" && m.id !== pid) g.players = g.players.filter(p => p.id !== m.id); break;
     case "final": if (host && g.phase === "result") g.phase = "final"; break;
     case "reset": if (host && g.phase === "final") { for (const p of g.players) { p.score = 0; p.st = {}; } g.round = 0; g.phase = "lobby"; g.r = null; } break;
@@ -165,7 +204,7 @@ function meter(g, now) {
 // Bir oyuncunun görebileceği her şey. Casusun kimliği ve yer, zamanı gelmeden buradan çıkmaz.
 export function view(g, pid, now) {
   const r = g.r, me = find(g, pid);
-  const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, me: pid, host: hostId(g),
+  const v = { now, code: g.code, phase: g.phase, round: g.round, minutes: g.minutes, shots: !!g.shots, drink: me?.drink || "sip", me: pid, host: hostId(g),
     players: g.players.map(p => ({ id: p.id, name: p.name, avatar: p.avatar, score: p.score, on: p.on })) };
   if (g.phase === "final") return { ...v, titles: titles(g) };
   if (!r || !me) return v;
@@ -186,6 +225,6 @@ export function view(g, pid, now) {
   }
   if (g.phase === "vote") v.voted = Object.keys(r.votes);
   if (g.phase === "spot" || g.phase === "escape" || done) Object.assign(v, { spy: r.spy, accused: r.accused || null, caught: !!r.caught });
-  if (done) Object.assign(v, { place: r.place, roles: r.roles, votes: r.votes, res: r.res });
+  if (done) Object.assign(v, { place: r.place, roles: r.roles, votes: r.votes, res: r.res, pour: r.pour ? { list: r.pour.list, picks: r.pour.picks.map(k => ({ ...k, from: thirsty(g, k) })) } : null });
   return v;
 }
