@@ -2,7 +2,7 @@
 import { PLACES, placeById, hintsFor } from "../public/data.js";
 
 export const VOTE_MS = 45e3, SPOT_MS = 9e3, ESCAPE_MS = 20e3, METER_MS = 10e3, ONEWORD_MS = 60e3;
-const METER_AT = [0.35, 0.7];
+const METER_AT = [0.25, 0.6];
 export const MIN = 3, MAX = 8;
 
 const rnd = n => { // önyargısız rastgele tam sayı
@@ -148,6 +148,7 @@ export function view(g, pid, now) {
   if (g.phase === "play") {
     v.readyCount = r.order.filter(id => r.ready[id]).length;
     v.meter = meter(g, now);
+    v.meterNext = r.meters.find(t => t > now) || 0;
     v.oneWord = r.oneWord > now ? r.oneWord : 0;
   }
   if (g.phase === "vote") v.voted = Object.keys(r.votes);

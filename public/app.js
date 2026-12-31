@@ -95,7 +95,7 @@ function play() {
   if (seenRound !== s.code + s.round) { seenRound = s.code + s.round; crossed = new Set(JSON.parse(store.get("kcb-x-" + seenRound) || "[]")); confirmGuess = null; open = true; lastMeter = 0; tune(392, 523, 659); buzz(200); }
   frame("play" + s.round, `<div class="top"><div class="clock" id="clk"></div><button class="btn w" data-a="card">Kartıma bak</button></div><div class="bar"><i id="bar"></i></div><div id="word"></div>
   <p>İlk soruyu <b>${esc(pl(s.first).name)}</b> sorsun.</p>
-  <h3>Kimden şüpheleniyorsun?</h3><div class="sus" id="sus"></div>
+  <h3>Kimden şüpheleniyorsun?</h3><div class="sus" id="sus"></div><p class="soft" id="mnext"></p>
   <h3>Olmayan yerleri ele</h3><div class="board" id="brd"></div><div id="rdy"></div>`);
   put("#sus", s.order.filter(id => id !== s.me).map(id => `<button data-a="sus" data-v="${id}" aria-pressed="${s.sus === id}">${face(pl(id))}${esc(pl(id).name)}</button>`).join(""));
   if (!$("#brd").children.length) $("#brd").innerHTML = PLACES.map(p => tile(p, "x")).join("");
@@ -174,6 +174,8 @@ function tickUI() {
   if (s.phase === "play") {
     if ($("#bar")) $("#bar").style.width = Math.min(100, 100 * left() / (s.minutes * 6e4)) + "%";
     document.body.classList.toggle("hot", sec <= 60);
+    const mn = Math.max(0, Math.ceil((s.meterNext - now()) / 1000));
+    put("#mnext", s.meterNext ? `Şüphe Metresi ${Math.floor(mn / 60)}:${String(mn % 60).padStart(2, "0")} sonra açılacak` : "Bu tur başka Şüphe Metresi yok");
     const w = s.oneWord - now();
     put("#word", w > 0 ? `<div class="word">Casus emretti: herkes TEK KELİMEYLE cevap versin! ${Math.ceil(w / 1000)}</div>` : "");
   }
